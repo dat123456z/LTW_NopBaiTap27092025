@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>GraphQL Shop Test</title>
+  <style> body{font-family: Arial; margin:20px} li{margin:4px 0} </style>
+</head>
+<body>
+  <h1>Products (price ↑)</h1>
+  <ul id="byPrice"></ul>
+
+  <h2>Products by Category</h2>
+  <input id="cat" type="number" placeholder="categoryId" />
+  <button id="load">Load</button>
+  <ul id="byCat"></ul>
+
+<script>
+async function gql(query, variables={}) {
+  const res = await fetch('/graphql', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ query, variables })
+  });
+  const json = await res.json();
+  if (json.errors) console.error(json.errors);
+  return json.data;
+}
+(async () => {
+  const q = `query { productsByPrice { id title price } }`;
+  const data = await gql(q);
+  document.getElementById('byPrice').innerHTML =
+    (data?.productsByPrice||[]).map(p=>`<li>#${p.id} ${p.title} - $${p.price}</li>`).join('');
+})();
+document.getElementById('load').onclick = async () => {
+  const cid = parseInt(document.getElementById('cat').value||'0');
+  const q = `query($cid: ID!){ productsByCategory(categoryId:$cid){ id title price category{ name } } }`;
+  const d = await gql(q,{cid});
+  document.getElementById('byCat').innerHTML =
+    (d?.productsByCategory||[]).map(p=>`<li>${p.title} [${p.category.name}] - $${p.price}</li>`).join('');
+};
+</script>
+</body>
+</html>
